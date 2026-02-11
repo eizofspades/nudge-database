@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
-gimport 'main.dart';
+import 'main.dart';
 
 class MyGrievancesPage extends StatefulWidget {
   const MyGrievancesPage({super.key});

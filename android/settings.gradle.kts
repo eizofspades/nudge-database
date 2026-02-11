@@ -9,7 +9,8 @@ pluginManagement {
         }
 
 // Replace the old includeBuild line with this:
-    includeBuild("C:\\src\\flutter\\packages\\flutter_tools\\gradle")
+    // Change it to YOUR path:
+    includeBuild("C:\\Users\\Zion Villena\\Development\\flutter\\packages\\flutter_tools\\gradle")
     repositories {
         google()
         mavenCentral()

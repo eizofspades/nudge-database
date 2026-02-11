@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'main.dart';
+import 'main.dart'; // Imports StudentDashboard
 import 'signup_page.dart';
 import 'theme_service.dart';
+import 'admin_dashboard.dart'; // Imports AdminDashboard
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -12,47 +13,45 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  // 1. Controllers & State
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _isAdmin = false; // Toggle state
   bool _isPasswordVisible = false;
 
+  // 2. UPDATED SIGN IN LOGIC
   Future<void> _handleSignIn() async {
+    // ADMIN BYPASS: If the Admin toggle is active, go straight to dashboard
+    if (_isAdmin) {
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const AdminDashboard()),
+        );
+      }
+      return;
+    }
+
+    // STUDENT LOGIC: Standard credentials required
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
     if (email.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter email and password')),
-      );
+      _showSnackBar('Please enter email and password');
       return;
     }
 
     setState(() => _isLoading = true);
 
     try {
-      final emailCheck = await Supabase.instance.client
-          .from('profiles')
-          .select('email_address')
-          .eq('email_address', email)
-          .maybeSingle();
-
-      if (emailCheck == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Invalid email'), backgroundColor: Colors.red),
-          );
-        }
-        setState(() => _isLoading = false);
-        return;
-      }
-
+      // Authenticate with Supabase
       await Supabase.instance.client.auth.signInWithPassword(
         email: email,
         password: password,
       );
 
-      // Load user specific theme after successful login
+      // Load specific theme
       await ThemeService().loadUserTheme();
 
       if (mounted) {
@@ -62,52 +61,21 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     } on AuthException catch (e) {
-      String message = e.message;
-      if (message == 'Invalid login credentials') {
-        message = 'Wrong password';
-      }
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message), backgroundColor: Colors.red),
-        );
-      }
+      _showSnackBar(e.message == 'Invalid login credentials' ? 'Wrong password' : e.message, isError: true);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}'), backgroundColor: Colors.red),
-        );
-      }
+      _showSnackBar('Error: ${e.toString()}', isError: true);
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  void _showPasswordChangedPopup() {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text("Success"),
-        content: const Text("Password changed successfully! Click OK to log in."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("OK"),
-          ),
-        ],
-      ),
-    );
-  }
-
+  // 3. FORGOT PASSWORD LOGIC
   Future<void> _showForgotPasswordDialog() async {
     final TextEditingController resetEmailController = TextEditingController(text: _emailController.text);
     final TextEditingController otpController = TextEditingController();
     final TextEditingController newPasswordController = TextEditingController();
     final TextEditingController confirmPasswordController = TextEditingController();
-    
+
     bool isCodeSent = false;
     bool isResetLoading = false;
     bool isNewPasswordVisible = false;
@@ -120,6 +88,7 @@ class _LoginPageState extends State<LoginPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: Text(isCodeSent ? "Verify & Reset" : "Forgot Password"),
               content: SingleChildScrollView(
                 child: Column(
@@ -131,10 +100,7 @@ class _LoginPageState extends State<LoginPage> {
                       TextField(
                         controller: resetEmailController,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: "Email Address",
-                          border: OutlineInputBorder(),
-                        ),
+                        decoration: const InputDecoration(labelText: "Email Address", border: OutlineInputBorder()),
                       ),
                     ] else ...[
                       const Text("Enter the code sent to your email and your new password."),
@@ -142,46 +108,20 @@ class _LoginPageState extends State<LoginPage> {
                       TextField(
                         controller: otpController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: "6-Digit Code",
-                          border: OutlineInputBorder(),
-                        ),
+                        decoration: const InputDecoration(labelText: "6-Digit Code", border: OutlineInputBorder()),
                       ),
                       const SizedBox(height: 10),
-                      TextField(
-                        controller: newPasswordController,
-                        obscureText: !isNewPasswordVisible,
-                        decoration: InputDecoration(
-                          labelText: "New Password",
-                          border: const OutlineInputBorder(),
-                          suffixIcon: IconButton(
-                            icon: Icon(isNewPasswordVisible ? Icons.visibility : Icons.visibility_off),
-                            onPressed: () => setDialogState(() => isNewPasswordVisible = !isNewPasswordVisible),
-                          ),
-                        ),
-                      ),
+                      _buildDialogTextField(newPasswordController, "New Password", isNewPasswordVisible,
+                              (val) => setDialogState(() => isNewPasswordVisible = val)),
                       const SizedBox(height: 10),
-                      TextField(
-                        controller: confirmPasswordController,
-                        obscureText: !isConfirmPasswordVisible,
-                        decoration: InputDecoration(
-                          labelText: "Confirm Password",
-                          border: const OutlineInputBorder(),
-                          suffixIcon: IconButton(
-                            icon: Icon(isConfirmPasswordVisible ? Icons.visibility : Icons.visibility_off),
-                            onPressed: () => setDialogState(() => isConfirmPasswordVisible = !isConfirmPasswordVisible),
-                          ),
-                        ),
-                      ),
+                      _buildDialogTextField(confirmPasswordController, "Confirm Password", isConfirmPasswordVisible,
+                              (val) => setDialogState(() => isConfirmPasswordVisible = val)),
                     ],
                   ],
                 ),
               ),
               actions: [
-                TextButton(
-                  onPressed: isResetLoading ? null : () => Navigator.pop(context),
-                  child: const Text("Cancel"),
-                ),
+                TextButton(onPressed: isResetLoading ? null : () => Navigator.pop(context), child: const Text("Cancel")),
                 ElevatedButton(
                   onPressed: isResetLoading ? null : () async {
                     setDialogState(() => isResetLoading = true);
@@ -192,31 +132,21 @@ class _LoginPageState extends State<LoginPage> {
                         await Supabase.instance.client.auth.resetPasswordForEmail(email);
                         setDialogState(() => isCodeSent = true);
                       } else {
-                        final otp = otpController.text.trim();
-                        final newPassword = newPasswordController.text.trim();
-                        final confirmPassword = confirmPasswordController.text.trim();
                         final email = resetEmailController.text.trim();
-
-                        if (otp.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) throw "Fill in all fields";
-                        if (newPassword != confirmPassword) throw "Passwords do not match";
-
-                        await Supabase.instance.client.auth.verifyOTP(token: otp, type: OtpType.recovery, email: email);
-                        await Supabase.instance.client.auth.updateUser(UserAttributes(password: newPassword));
-
+                        await Supabase.instance.client.auth.verifyOTP(token: otpController.text.trim(), type: OtpType.recovery, email: email);
+                        await Supabase.instance.client.auth.updateUser(UserAttributes(password: newPasswordController.text.trim()));
                         if (mounted) {
                           Navigator.pop(context);
-                          _showPasswordChangedPopup();
+                          _showSuccessDialog("Password changed successfully! Click OK to log in.");
                         }
                       }
                     } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString()), backgroundColor: Colors.red));
+                      _showSnackBar(e.toString(), isError: true);
                     } finally {
                       setDialogState(() => isResetLoading = false);
                     }
                   },
-                  child: isResetLoading 
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(isCodeSent ? "Update Password" : "Send Code"),
+                  child: isResetLoading ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(isCodeSent ? "Update" : "Send Code"),
                 ),
               ],
             );
@@ -226,123 +156,72 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  // --- UI BUILDING ---
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
+      backgroundColor: Colors.white,
+      body: Column(
         children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF64B5F6), Color(0xFF1976D2)],
-              ),
-            ),
-          ),
-          ClipPath(
-            clipper: HeaderCurveClipper(),
-            child: Container(
-              height: 350,
-              color: Colors.white,
-              width: double.infinity,
+          // TOP LOGO SECTION
+          Expanded(
+            flex: 3,
+            child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(15),
-                    decoration: BoxDecoration(
-                      color: Colors.blue,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Icon(Icons.description_outlined, size: 50, color: Colors.white),
-                  ),
-                  const SizedBox(height: 10),
-                  const Text("NUdge", style: TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: Color(0xFF1976D2))),
-                  const SizedBox(height: 50),
+                children: const [
+                  Icon(Icons.description, size: 80, color: Color(0xFF42A5F5)),
+                  SizedBox(height: 10),
+                  Text("NUdge", style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Color(0xFF1565C0))),
                 ],
               ),
             ),
           ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 300),
-                  _buildLabel("Email Address"),
-                  _buildTextField(_emailController, false),
-                  const SizedBox(height: 15),
-                  _buildLabel("Password"),
-                  _buildTextField(
-                    _passwordController,
-                    true,
-                    isPassword: true,
-                    isVisible: _isPasswordVisible,
-                    toggleVisibility: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _handleSignIn,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white.withOpacity(0.3),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        elevation: 0,
-                        side: const BorderSide(color: Colors.white54),
+          // BOTTOM BLUE CONTAINER
+          Expanded(
+            flex: 7,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 30),
+              decoration: const BoxDecoration(
+                color: Color(0xFF42A5F5),
+                borderRadius: BorderRadius.only(topLeft: Radius.circular(50), topRight: Radius.circular(50)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ADMIN/STUDENT TOGGLE
+                    Center(child: _buildRoleToggle()),
+                    const SizedBox(height: 25),
+                    _buildLabel(_isAdmin ? "Admin Login" : "Email Address"),
+                    _buildInput(_emailController, false),
+                    const SizedBox(height: 15),
+                    _buildLabel("Password"),
+                    _buildInput(_passwordController, true),
+
+                    // FORGOT PASSWORD LINK
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _showForgotPasswordDialog,
+                        child: const Text("Forgot Password?", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500)),
                       ),
-                      child: _isLoading ? const CircularProgressIndicator(color: Colors.white) : const Text("Sign In", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                     ),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: _isLoading ? null : _showForgotPasswordDialog,
-                      child: const Text("Forgot Password?", style: TextStyle(color: Colors.white70)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  const Row(
-                    children: [
-                      Expanded(child: Divider(color: Colors.white54)),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text("Or", style: TextStyle(color: Colors.white70))),
-                      Expanded(child: Divider(color: Colors.white54)),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton.icon(
-                      onPressed: () {},
-                      icon: const Icon(Icons.window, color: Colors.orange),
-                      label: const Text("Continue with Microsoft"),
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black87, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage())),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.white, width: 1),
-                        foregroundColor: Colors.white,
-                        backgroundColor: Colors.white.withOpacity(0.1),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                      child: const Text("Create Account", style: TextStyle(fontSize: 16)),
-                    ),
-                  ),
-                  const SizedBox(height: 30),
-                  const Center(child: Text("© 2025 NU Dasmariñas Student Government", style: TextStyle(color: Colors.white54, fontSize: 10))),
-                  const SizedBox(height: 20),
-                ],
+                    const SizedBox(height: 10),
+                    _buildSignInButton(),
+                    const SizedBox(height: 20),
+                    _buildDivider(),
+                    const SizedBox(height: 20),
+                    _buildMicrosoftButton(),
+                    // ONLY SHOW SIGNUP BUTTON ON STUDENT TAB
+                    if (!_isAdmin) ...[
+                      const SizedBox(height: 15),
+                      _buildCreateAccountButton(),
+                    ]
+                  ],
+                ),
               ),
             ),
           ),
@@ -351,46 +230,81 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _buildLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0, left: 5),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-    );
-  }
+  // --- WIDGET HELPERS ---
 
-  Widget _buildTextField(TextEditingController controller, bool isObscure, {bool isPassword = false, bool isVisible = false, VoidCallback? toggleVisibility}) {
+  Widget _buildRoleToggle() {
     return Container(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-      child: TextField(
-        controller: controller,
-        obscureText: isPassword ? !isVisible : false,
-        decoration: InputDecoration(
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
-          suffixIcon: isPassword
-              ? IconButton(
-                  icon: Icon(isVisible ? Icons.visibility : Icons.visibility_off, color: Colors.grey),
-                  onPressed: toggleVisibility,
-                )
-              : null,
-        ),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(30)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _toggleItem("Student", !_isAdmin, () => setState(() => _isAdmin = false)),
+          _toggleItem("Admin", _isAdmin, () => setState(() => _isAdmin = true)),
+        ],
       ),
     );
   }
-}
 
-class HeaderCurveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    var path = Path();
-    path.lineTo(0, size.height - 80);
-    var controlPoint = Offset(size.width / 2, size.height + 40);
-    var endPoint = Offset(size.width, size.height - 80);
-    path.quadraticBezierTo(controlPoint.dx, controlPoint.dy, endPoint.dx, endPoint.dy);
-    path.lineTo(size.width, 0);
-    path.close();
-    return path;
+  Widget _toggleItem(String text, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+        decoration: BoxDecoration(color: active ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(25)),
+        child: Text(text, style: TextStyle(color: active ? const Color(0xFF42A5F5) : Colors.white, fontWeight: FontWeight.bold)),
+      ),
+    );
   }
-  @override
-  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
+
+  Widget _buildInput(TextEditingController controller, bool isPass) {
+    return TextField(
+      controller: controller,
+      obscureText: isPass ? !_isPasswordVisible : false,
+      decoration: InputDecoration(
+        filled: true, fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        suffixIcon: isPass ? IconButton(
+          icon: Icon(_isPasswordVisible ? Icons.visibility : Icons.visibility_off, color: Colors.grey),
+          onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+        ) : null,
+      ),
+    );
+  }
+
+  Widget _buildSignInButton() {
+    return SizedBox(width: double.infinity, height: 50, child: ElevatedButton(
+      onPressed: _isLoading ? null : _handleSignIn,
+      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF64B5F6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+      child: _isLoading ? const CircularProgressIndicator(color: Colors.white) : const Text("Sign In", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+    ));
+  }
+
+  Widget _buildMicrosoftButton() {
+    return SizedBox(width: double.infinity, height: 50, child: ElevatedButton.icon(
+      onPressed: () {}, icon: const Icon(Icons.grid_view, color: Colors.orange),
+      label: const Text("Continue with Microsoft", style: TextStyle(color: Colors.black87)),
+      style: ElevatedButton.styleFrom(backgroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+    ));
+  }
+
+  Widget _buildCreateAccountButton() {
+    return SizedBox(width: double.infinity, height: 50, child: OutlinedButton(
+      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage())),
+      style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+      child: const Text("Create Account", style: TextStyle(color: Colors.white)),
+    ));
+  }
+
+  Widget _buildLabel(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)));
+
+  Widget _buildDivider() => const Row(children: [Expanded(child: Divider(color: Colors.white24)), Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text("Or", style: TextStyle(color: Colors.white70))), Expanded(child: Divider(color: Colors.white24))]);
+
+  Widget _buildDialogTextField(TextEditingController c, String l, bool vis, Function(bool) toggle) {
+    return TextField(controller: c, obscureText: !vis, decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), suffixIcon: IconButton(icon: Icon(vis ? Icons.visibility : Icons.visibility_off), onPressed: () => toggle(!vis))));
+  }
+
+  void _showSnackBar(String m, {bool isError = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), backgroundColor: isError ? Colors.red : null));
+
+  void _showSuccessDialog(String m) => showDialog(context: context, builder: (c) => AlertDialog(title: const Text("Success"), content: Text(m), actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text("OK"))]));
 }

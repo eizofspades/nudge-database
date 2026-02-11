@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'theme_service.dart';
-import 'main.dart'; 
+import 'main.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -20,6 +20,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _fetchUserProfile();
   }
 
+  /// Fetches the user profile automatically from Supabase
   Future<void> _fetchUserProfile() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) {
@@ -28,6 +29,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
 
     try {
+      // This selects all columns, including your new first_name and last_name
       final data = await Supabase.instance.client
           .from('profiles')
           .select()
@@ -46,6 +48,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  /// Helper to show Success/Error dialogs
   void _showStatusDialog(String title, String message, bool isError) {
     if (!mounted) return;
     showDialog(
@@ -54,8 +57,8 @@ class _ProfilePageState extends State<ProfilePage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
-            Icon(isError ? Icons.error_outline : Icons.check_circle_outline, 
-                 color: isError ? Colors.red : Colors.green),
+            Icon(isError ? Icons.error_outline : Icons.check_circle_outline,
+                color: isError ? Colors.red : Colors.green),
             const SizedBox(width: 10),
             Text(title, style: TextStyle(color: isError ? Colors.red : Colors.green, fontWeight: FontWeight.bold)),
           ],
@@ -71,6 +74,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// Handles Password Reset Logic
   Future<void> _showChangePasswordDialog() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
@@ -79,7 +83,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final TextEditingController otpController = TextEditingController();
     final TextEditingController newPasswordController = TextEditingController();
     final TextEditingController confirmPasswordController = TextEditingController();
-    
+
     bool isCodeSent = false;
     bool isResetLoading = false;
     bool isNewPasswordVisible = false;
@@ -176,9 +180,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       setDialogState(() => isResetLoading = false);
                     }
                   },
-                  child: isResetLoading 
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : Text(isCodeSent ? "Update Password" : "Send Code"),
+                  child: isResetLoading
+                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text(isCodeSent ? "Update Password" : "Send Code"),
                 ),
               ],
             );
@@ -192,18 +196,23 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final primaryColor = ThemeService().primaryColor;
     final isWhiteTheme = primaryColor == const Color(0xFFFFFFFF);
-
     final cardColor = isWhiteTheme ? const Color(0xFF42A5F5) : primaryColor;
     final titleColor = const Color(0xFF1565C0);
 
     if (_isLoading) {
-      return Scaffold(
+      return const Scaffold(
         backgroundColor: Colors.white,
-        body: const Center(child: CircularProgressIndicator()),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 
-    final fullName = _profileData?['fullname'] ?? "N/A";
+    // --- MAPPING DATABASE COLUMNS TO VARIABLES ---
+    final firstName = _profileData?['first_name'] ?? "";
+    final lastName = _profileData?['last_name'] ?? "";
+    final fullName = (firstName.isEmpty && lastName.isEmpty)
+        ? "N/A"
+        : "$firstName $lastName".trim();
+
     final email = _profileData?['email_address'] ?? "N/A";
     final course = _profileData?['course'] ?? "N/A";
     final department = _profileData?['department'] ?? "N/A";
@@ -220,7 +229,7 @@ class _ProfilePageState extends State<ProfilePage> {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (context) => const StudentDashboard()),
-              (route) => false,
+                  (route) => false,
             );
           },
         ),
@@ -279,8 +288,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: const [
+                        const Row(
+                          children: [
                             Icon(Icons.info, color: Colors.white, size: 22),
                             SizedBox(width: 8),
                             Text(
@@ -327,6 +336,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// Builds a standard information row
   Widget _buildInfoTile(String label, String value) {
     return Container(
       width: double.infinity,
@@ -345,20 +355,13 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-              label,
-              style: const TextStyle(color: Colors.grey, fontSize: 13)
-          ),
+          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13)),
           const SizedBox(width: 10),
           Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                  color: Colors.black87,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-              ),
+              style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.w500, fontSize: 14),
             ),
           ),
         ],
@@ -366,6 +369,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// Builds an actionable row (like the password change link)
   Widget _buildActionTile({
     required String label,
     required String value,
@@ -389,10 +393,7 @@ class _ProfilePageState extends State<ProfilePage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-              label,
-              style: const TextStyle(color: Colors.grey, fontSize: 13)
-          ),
+          Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13)),
           GestureDetector(
             onTap: onTap,
             child: Text(

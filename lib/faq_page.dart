@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'main.dart';
 
 class FaqPage extends StatefulWidget {
   const FaqPage({super.key});
@@ -9,8 +8,10 @@ class FaqPage extends StatefulWidget {
 }
 
 class _FaqPageState extends State<FaqPage> {
+  // Search Controller
   final TextEditingController _searchController = TextEditingController();
 
+  // The Data: Questions and Answers
   final List<Map<String, String>> _faqs = [
     {
       "question": "Why is NUdge beneficial?",
@@ -54,35 +55,36 @@ class _FaqPageState extends State<FaqPage> {
           onPressed: () => Navigator.pop(context),
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 15.0),
-            child: buildGlobalNotificationIcon(context),
-          )
+          IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_outlined, color: Colors.blue))
         ],
       ),
-      endDrawer: buildGlobalNotificationDrawer(context),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+
+            // 1. HEADER WITH GHOST TEXT
             SizedBox(
-              height: 100,
+              height: 100, // Fixed height to contain the stack
               width: double.infinity,
               child: Stack(
                 children: [
+                  // The Ghost "Help" Text (Background)
                   const Positioned(
                     top: 0,
-                    right: 60,
+                    right: 60, // Positioned slightly to the right like the wireframe
                     child: Text(
-                      "Help",
+                      "",
                       style: TextStyle(
                         fontSize: 50,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFFF5F5F5),
+                        color: Color(0xFFF5F5F5), // Very light grey (Ghost effect)
                       ),
                     ),
                   ),
+
+                  // The Main Title (Foreground)
                   Positioned(
                     bottom: 10,
                     left: 0,
@@ -94,7 +96,7 @@ class _FaqPageState extends State<FaqPage> {
                           style: TextStyle(
                             fontSize: 28,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1565C0),
+                            color: Color(0xFF1565C0), // NU Blue
                           ),
                         ),
                         Text(
@@ -107,7 +109,10 @@ class _FaqPageState extends State<FaqPage> {
                 ],
               ),
             ),
+
             const SizedBox(height: 20),
+
+            // 2. SEARCH BAR
             TextField(
               controller: _searchController,
               decoration: InputDecoration(
@@ -122,7 +127,10 @@ class _FaqPageState extends State<FaqPage> {
                 contentPadding: const EdgeInsets.symmetric(vertical: 15),
               ),
             ),
+
             const SizedBox(height: 20),
+
+            // 3. EXPANDABLE FAQ LIST
             Expanded(
               child: ListView.builder(
                 itemCount: _faqs.length,
@@ -131,6 +139,8 @@ class _FaqPageState extends State<FaqPage> {
                 },
               ),
             ),
+
+            // 4. FOOTER "Still need help?"
             Padding(
               padding: const EdgeInsets.only(bottom: 20, top: 10),
               child: Row(
@@ -138,7 +148,9 @@ class _FaqPageState extends State<FaqPage> {
                 children: [
                   const Text("Still need help? ", style: TextStyle(color: Colors.grey)),
                   GestureDetector(
-                    onTap: () {},
+                    onTap: () {
+                      // Logic for Contact Us
+                    },
                     child: const Row(
                       children: [
                         Text("Contact us ", style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
@@ -155,6 +167,7 @@ class _FaqPageState extends State<FaqPage> {
     );
   }
 
+  // Custom Widget for the Blue Expandable Card
   Widget _buildFaqCard(Map<String, String> faq) {
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
@@ -164,8 +177,8 @@ class _FaqPageState extends State<FaqPage> {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFF42A5F5),
-            Color(0xFF1976D2),
+            Color(0xFF42A5F5), // Lighter Blue
+            Color(0xFF1976D2), // Darker Blue
           ],
         ),
         boxShadow: [
@@ -177,6 +190,7 @@ class _FaqPageState extends State<FaqPage> {
         ],
       ),
       child: Theme(
+        // Overriding the default expansion tile colors to be transparent
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           collapsedIconColor: Colors.white,
@@ -194,7 +208,7 @@ class _FaqPageState extends State<FaqPage> {
               padding: const EdgeInsets.all(16),
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Colors.blue[800]?.withOpacity(0.3),
+                color: Colors.blue[800]?.withOpacity(0.3), // Slightly darker inside
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(15),
                   bottomRight: Radius.circular(15),
@@ -205,7 +219,7 @@ class _FaqPageState extends State<FaqPage> {
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
-                  height: 1.4,
+                  height: 1.4, // Good line spacing for reading
                 ),
               ),
             ),
