@@ -211,13 +211,10 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 10),
                     _buildSignInButton(),
-                    const SizedBox(height: 20),
-                    _buildDivider(),
-                    const SizedBox(height: 20),
-                    _buildMicrosoftButton(),
+
                     // ONLY SHOW SIGNUP BUTTON ON STUDENT TAB
                     if (!_isAdmin) ...[
-                      const SizedBox(height: 15),
+                      const SizedBox(height: 20),
                       _buildCreateAccountButton(),
                     ]
                   ],
@@ -280,14 +277,6 @@ class _LoginPageState extends State<LoginPage> {
     ));
   }
 
-  Widget _buildMicrosoftButton() {
-    return SizedBox(width: double.infinity, height: 50, child: ElevatedButton.icon(
-      onPressed: () {}, icon: const Icon(Icons.grid_view, color: Colors.orange),
-      label: const Text("Continue with Microsoft", style: TextStyle(color: Colors.black87)),
-      style: ElevatedButton.styleFrom(backgroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-    ));
-  }
-
   Widget _buildCreateAccountButton() {
     return SizedBox(width: double.infinity, height: 50, child: OutlinedButton(
       onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupPage())),
@@ -297,8 +286,6 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _buildLabel(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)));
-
-  Widget _buildDivider() => const Row(children: [Expanded(child: Divider(color: Colors.white24)), Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: Text("Or", style: TextStyle(color: Colors.white70))), Expanded(child: Divider(color: Colors.white24))]);
 
   Widget _buildDialogTextField(TextEditingController c, String l, bool vis, Function(bool) toggle) {
     return TextField(controller: c, obscureText: !vis, decoration: InputDecoration(labelText: l, border: const OutlineInputBorder(), suffixIcon: IconButton(icon: Icon(vis ? Icons.visibility : Icons.visibility_off), onPressed: () => toggle(!vis))));

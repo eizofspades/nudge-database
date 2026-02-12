@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'main.dart';
+import 'main.dart'; // Imports StudentDashboard
 
 class MyGrievancesPage extends StatefulWidget {
   const MyGrievancesPage({super.key});
@@ -68,7 +68,7 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
 
   String _calculateYear(String? studentNumber) {
     if (studentNumber == null || studentNumber.length < 4) return "N/A";
-    
+
     try {
       int entryYear = int.parse(studentNumber.substring(0, 4));
       DateTime now = DateTime.now();
@@ -151,7 +151,7 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
     final dept = _userProfile?['department'] ?? "N/A";
     final year = _calculateYear(data['student_number']);
     final attachmentName = data['attachment_name'] ?? 'Complaint_Report.file';
-    final fileId = data['file_id']; 
+    final fileId = data['file_id'];
     final grievanceId = "#NU-${data['id'].toString().substring(0, 4).toUpperCase()}";
 
     showModalBottomSheet(
@@ -241,7 +241,7 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
                     child: _buildActionButton(
                       "Download\nComplaint's Report",
                       const Color(0xFF689F38),
-                      () => _handleDownload(attachmentName, fileId, 'attachments'),
+                          () => _handleDownload(attachmentName, fileId, 'attachments'),
                     ),
                   ),
                   const SizedBox(width: 15),
@@ -249,7 +249,7 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
                     child: _buildActionButton(
                       "Download\nNUDSG Report",
                       const Color(0xFFFBC02D),
-                      () => _handleDownload("NUDSG_Report.pdf", "NUDSG_Report_${data['id']}", 'reports'),
+                          () => _handleDownload("NUDSG_Report.pdf", "NUDSG_Report_${data['id']}", 'reports'),
                     ),
                   ),
                 ],
@@ -354,14 +354,7 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
         ),
         title: const Text("Grievances", style: TextStyle(color: Colors.grey, fontSize: 16)),
         centerTitle: true,
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 15.0),
-            child: buildGlobalNotificationIcon(context),
-          )
-        ],
       ),
-      endDrawer: buildGlobalNotificationDrawer(context),
       body: Container(
         decoration: BoxDecoration(
           image: DecorationImage(
@@ -455,7 +448,7 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
                 ],
               ),
             ),
-            _buildBottomNav(),
+            // Bottom navigation removed as requested
           ],
         ),
       ),
@@ -490,14 +483,11 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
                 ],
               ),
               const SizedBox(height: 10),
+              // --- UPDATED ACTION BUTTONS: REMOVED CLARIFY & APPEAL ---
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   _buildActionLink("View", () => _viewGrievanceDetails(data)),
-                  const SizedBox(width: 10),
-                  _buildActionLink("Clarify", () {}),
-                  const SizedBox(width: 10),
-                  _buildActionLink("Appeal", () {}),
                   const SizedBox(width: 10),
                   _buildActionLink("Download", () => _handleDownload(data['attachment_name'] ?? 'Report', data['file_id'], 'attachments')),
                 ],
@@ -588,36 +578,6 @@ class _MyGrievancesPageState extends State<MyGrievancesPage> {
     return GestureDetector(
       onTap: onTap,
       child: Text(text, style: const TextStyle(color: Colors.blue, fontSize: 11, fontWeight: FontWeight.w500, decoration: TextDecoration.underline)),
-    );
-  }
-
-  Widget _buildBottomNav() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem(Icons.home_outlined, "Home"),
-          _buildNavItem(Icons.brush_outlined, "Theme"),
-          _buildNavItem(Icons.person_outline, "Profile"),
-          _buildNavItem(Icons.logout, "Log Out"),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: Colors.grey, size: 24),
-        const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10)),
-      ],
     );
   }
 }

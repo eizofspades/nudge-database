@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class NotificationService extends ChangeNotifier {
   static final NotificationService _instance = NotificationService._internal();
   factory NotificationService() => _instance;
-  
+
   NotificationService._internal() {
     _loadPrefs();
   }
@@ -41,7 +41,7 @@ class NotificationService extends ChangeNotifier {
         changed = true;
       }
     }
-    
+
     if (changed) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList('seen_notifications', _seenIds.toList());

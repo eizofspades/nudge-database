@@ -10,96 +10,7 @@ class ThemePage extends StatefulWidget {
 }
 
 class _ThemePageState extends State<ThemePage> {
-  Color? _initialColor;
-
-  @override
-  void initState() {
-    super.initState();
-    _initialColor = ThemeService().primaryColor;
-  }
-
-  void _showStatusDialog(String title, String message, bool isError) {
-    if (!mounted) return;
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Icon(isError ? Icons.error_outline : Icons.check_circle_outline, 
-                 color: isError ? Colors.red : Colors.green),
-            const SizedBox(width: 10),
-            Text(title, style: TextStyle(color: isError ? Colors.red : Colors.green, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("OK", style: TextStyle(fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSaveConfirmation() {
-    final currentColor = ThemeService().primaryColor;
-    
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text("Save Theme"),
-        content: const Text("Would you like to save this theme to your account? It will stay this way every time you log in."),
-        actions: [
-          TextButton(
-            onPressed: () {
-              // Revert to initial color if they cancel
-              if (_initialColor != null) {
-                ThemeService().changeColor(_initialColor!);
-              }
-              Navigator.pop(context);
-            },
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              // Show a mini loading state or just proceed
-              Navigator.pop(context); // Close the confirmation dialog
-              
-              // Show a loading indicator dialog
-              showDialog(
-                context: context,
-                barrierDismissible: false,
-                builder: (context) => const Center(child: CircularProgressIndicator()),
-              );
-
-              try {
-                await ThemeService().saveThemeToAccount();
-                if (mounted) {
-                  Navigator.pop(context); // Close loading indicator
-                  setState(() => _initialColor = currentColor);
-                  _showStatusDialog("Success", "Theme saved successfully!", false);
-                }
-              } catch (e) {
-                if (mounted) {
-                  Navigator.pop(context); // Close loading indicator
-                  _showStatusDialog("Error", "Failed to save theme. Please try again.", true);
-                }
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: currentColor == const Color(0xFFFFFFFF) ? const Color(0xFF1565C0) : currentColor,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text("Save"),
-          ),
-        ],
-      ),
-    );
-  }
+  // Removed _initialColor and dialog methods as they are no longer needed
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +41,7 @@ class _ThemePageState extends State<ThemePage> {
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (context) => const StudentDashboard()),
-                  (route) => false,
+                      (route) => false,
                 );
               },
             ),
@@ -185,8 +96,12 @@ class _ThemePageState extends State<ThemePage> {
 
                         return GestureDetector(
                           onTap: () {
+                            // 1. Change color immediately (Instant UI feedback)
                             ThemeService().changeColor(color);
-                            _showSaveConfirmation();
+
+                            // 2. Save in background (Fire and forget)
+                            // We don't await this here, so the UI doesn't freeze.
+                            ThemeService().saveThemeToAccount();
                           },
                           child: _buildThemeCard(color, isSelected, isWhiteCard),
                         );

@@ -53,6 +53,7 @@ class _SignupPageState extends State<SignupPage> {
 
   // --- REGISTRATION LOGIC ---
   Future<void> _handleRegister() async {
+    // 1. Basic Validations
     if (!_isAgreed) {
       _showSnackBar('Please agree to the Terms and Conditions');
       return;
@@ -65,6 +66,13 @@ class _SignupPageState extends State<SignupPage> {
       _showSnackBar('Passwords do not match');
       return;
     }
+
+    // --- NEW: DOMAIN VALIDATION CHECK ---
+    if (!_emailController.text.trim().endsWith('@nu-dasma.edu.ph')) {
+      _showSnackBar('Registration Restricted: Only @nu-dasma.edu.ph emails are allowed.');
+      return;
+    }
+    // ------------------------------------
 
     setState(() => _isRegistering = true);
 
@@ -285,7 +293,8 @@ class _SignupPageState extends State<SignupPage> {
                   ),
                   _buildLabel("Student Number"),
                   _buildTextField(_studentNumberController),
-                  _buildLabel("Email Address"),
+                  // Updated label to indicate domain restriction
+                  _buildLabel("Email Address (@nu-dasma.edu.ph)"),
                   _buildTextField(_emailController),
                   _buildLabel("Department"),
                   _buildDropdown(

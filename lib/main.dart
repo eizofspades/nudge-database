@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'theme_service.dart';
 import 'login_page.dart';
 import 'submit_grievances_page.dart';
@@ -13,12 +12,10 @@ import 'notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await Supabase.initialize(
     url: 'https://qsflnwpmcnhpungglzpm.supabase.co',
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFzZmxud3BtY25ocHVuZ2dsenBtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjkwOTc2MzMsImV4cCI6MjA4NDY3MzYzM30.y_0x0GcwTXuyOFqKPMgDvQLr8l3aJqka1jPTg_K8sLo',
   );
-
   runApp(const NudgeApp());
 }
 
@@ -42,11 +39,7 @@ class NudgeApp extends StatelessWidget {
             appBarTheme: AppBarTheme(
               backgroundColor: Colors.white,
               iconTheme: IconThemeData(color: themeColor),
-              titleTextStyle: TextStyle(
-                  color: themeColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20
-              ),
+              titleTextStyle: TextStyle(color: themeColor, fontWeight: FontWeight.bold, fontSize: 20),
             ),
           ),
           home: const LoginPage(),
@@ -68,121 +61,88 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = ThemeService().primaryColor;
-    final isWhiteTheme = primaryColor == const Color(0xFFFFFFFF);
+    return ListenableBuilder(
+        listenable: ThemeService(),
+        builder: (context, child) {
+          final primaryColor = ThemeService().primaryColor;
+          final isWhiteTheme = primaryColor == const Color(0xFFFFFFFF);
 
-    final List<Widget> pages = [
-      const HomeTab(),
-      const ThemePage(),
-      const ProfilePage(),
-    ];
+          final List<Widget> pages = [
+            const HomeTab(),
+            const ThemePage(),
+            const ProfilePage(),
+          ];
 
-    return Scaffold(
-      endDrawer: buildGlobalNotificationDrawer(context),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) {
-          if (index == 3) {
-            _showLogoutConfirmation(context);
-          } else {
-            setState(() {
-              _selectedIndex = index;
-            });
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: isWhiteTheme ? Colors.black : primaryColor,
-        unselectedItemColor: Colors.grey,
-        showUnselectedLabels: true,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.brush), label: 'Theme'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
-          BottomNavigationBarItem(icon: Icon(Icons.logout), label: 'Log Out'),
-        ],
-      ),
+          return Scaffold(
+            endDrawer: buildGlobalNotificationDrawer(context),
+            body: IndexedStack(
+              index: _selectedIndex,
+              children: pages,
+            ),
+            bottomNavigationBar: BottomNavigationBar(
+              currentIndex: _selectedIndex,
+              onTap: (index) {
+                if (index == 3) {
+                  _showLogoutConfirmation(context);
+                } else {
+                  setState(() => _selectedIndex = index);
+                }
+              },
+              type: BottomNavigationBarType.fixed,
+              selectedItemColor: isWhiteTheme ? Colors.black : primaryColor,
+              unselectedItemColor: Colors.grey,
+              showUnselectedLabels: true,
+              items: const [
+                BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+                BottomNavigationBarItem(icon: Icon(Icons.brush), label: 'Theme'),
+                BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profile'),
+                BottomNavigationBarItem(icon: Icon(Icons.logout), label: 'Log Out'),
+              ],
+            ),
+          );
+        }
     );
   }
 
+  // --- REVERTED TO SIMPLE LOGOUT DIALOG ---
   void _showLogoutConfirmation(BuildContext context) {
+    final primaryColor = ThemeService().primaryColor;
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) {
         return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25.0)),
-          elevation: 10,
-          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
           child: Padding(
             padding: const EdgeInsets.all(25.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF42A5F5), Color(0xFF1565C0)],
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.blue.withOpacity(0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(Icons.logout, color: Colors.white, size: 40),
-                ),
+                Icon(Icons.logout, color: primaryColor == Colors.white ? Colors.blue : primaryColor, size: 40),
                 const SizedBox(height: 20),
-                const Text("Confirm Log Out", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87)),
-                const SizedBox(height: 30),
-                Container(
+                const Text("Confirm Log Out", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 25),
+                SizedBox(
                   width: double.infinity,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF42A5F5), Color(0xFF1976D2)]),
-                    borderRadius: BorderRadius.circular(15),
-                    boxShadow: [BoxShadow(color: Colors.blue.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))],
-                  ),
                   child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))
-                    ),
                     onPressed: () {
                       Navigator.pop(context);
                       Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (context) => const LoginPage()), (route) => false);
                     },
-                    child: const Text("Yes, log me out", style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                  ),
-                ),
-                const SizedBox(height: 15),
-                Container(
-                  width: double.infinity,
-                  height: 50,
-                  decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: const Color(0xFFEEEEEE)),
-                      boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 5, offset: const Offset(0, 2))]
-                  ),
-                  child: TextButton(
-                    style: TextButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15))),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text("No, go back", style: TextStyle(color: Color(0xFF42A5F5), fontSize: 16)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primaryColor == Colors.white ? Colors.blue : primaryColor,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: const Text("Yes, log me out"),
                   ),
                 ),
                 const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text("No, go back", style: TextStyle(color: Colors.grey[600])),
+                ),
               ],
             ),
           ),
@@ -192,6 +152,86 @@ class _StudentDashboardState extends State<StudentDashboard> {
   }
 }
 
+class HomeTab extends StatelessWidget {
+  const HomeTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+        listenable: ThemeService(),
+        builder: (context, child) {
+          final primaryColor = ThemeService().primaryColor;
+          final isWhiteTheme = primaryColor == const Color(0xFFFFFFFF);
+
+          Color card1Color, card2Color, card3Color;
+          if (isWhiteTheme) {
+            card1Color = Colors.grey[400]!;
+            card2Color = Colors.grey[600]!;
+            card3Color = Colors.grey[800]!;
+          } else {
+            card2Color = primaryColor;
+            card1Color = Color.lerp(primaryColor, Colors.white, 0.4) ?? primaryColor;
+            card3Color = Color.lerp(primaryColor, Colors.black, 0.3) ?? primaryColor;
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Hi Student!', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isWhiteTheme ? Colors.black : primaryColor)),
+                        Text('Welcome back', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+                      ]),
+                      buildGlobalNotificationIcon(context),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+                  // Expanded Column to fill space (No Search Bar)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Expanded(child: _buildMenuCard(context, title: 'Submit\nGrievance', icon: Icons.upload_file, color: card1Color, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SubmitGrievancePage())))),
+                        const SizedBox(height: 15),
+                        Expanded(child: _buildMenuCard(context, title: 'My\nGrievances', icon: Icons.folder_open, color: card2Color, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const MyGrievancesPage())))),
+                        const SizedBox(height: 15),
+                        Expanded(child: _buildMenuCard(context, title: 'Need Help?\nFAQ\'s', icon: Icons.help_outline, color: card3Color, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const FaqPage())))),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+    );
+  }
+
+  Widget _buildMenuCard(BuildContext context, {required String title, required IconData icon, required Color color, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
+        decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withOpacity(0.9), color]),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 5))]
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(title, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, height: 1.2)),
+          Icon(icon, size: 70, color: Colors.white.withOpacity(0.3)),
+        ]),
+      ),
+    );
+  }
+}
+
+// --- NOTIFICATION HELPERS ---
 Widget buildGlobalNotificationDrawer(BuildContext context) {
   final user = Supabase.instance.client.auth.currentUser;
   return Drawer(
@@ -213,6 +253,7 @@ Widget buildGlobalNotificationDrawer(BuildContext context) {
                     ),
                     TextButton(
                       onPressed: () {
+                        Navigator.pop(context);
                         Navigator.push(context, MaterialPageRoute(builder: (context) => const MyGrievancesPage()));
                       },
                       child: const Text("View all", style: TextStyle(color: Colors.blue, decoration: TextDecoration.underline)),
@@ -349,127 +390,46 @@ Widget buildGlobalNotificationIcon(BuildContext context) {
               hasUnseen = currentIds.any((id) => !NotificationService().seenIds.contains(id));
             }
 
-            return Builder( // Added Builder to get context under Scaffold
-              builder: (iconContext) {
-                return GestureDetector(
-                  onTap: () {
-                    NotificationService().markAllAsSeen(currentIds);
-                    Scaffold.of(iconContext).openEndDrawer();
-                  },
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 10)]
+            return Builder(
+                builder: (iconContext) {
+                  return GestureDetector(
+                    onTap: () {
+                      NotificationService().markAllAsSeen(currentIds);
+                      Scaffold.of(iconContext).openEndDrawer();
+                    },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 10)]
+                          ),
+                          child: Icon(Icons.notifications_none, color: isWhiteTheme ? Colors.blue : primaryColor),
                         ),
-                        child: Icon(Icons.notifications_none, color: isWhiteTheme ? Colors.blue : primaryColor),
-                      ),
-                      if (hasUnseen)
-                        Positioned(
-                          right: -2,
-                          top: -2,
-                          child: Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2)
+                        if (hasUnseen)
+                          Positioned(
+                            right: -2,
+                            top: -2,
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: Colors.white, width: 2)
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  ),
-                );
-              }
+                      ],
+                    ),
+                  );
+                }
             );
           }
       );
     },
   );
-}
-
-class HomeTab extends StatelessWidget {
-  const HomeTab({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final primaryColor = ThemeService().primaryColor;
-    final isWhiteTheme = primaryColor == const Color(0xFFFFFFFF);
-
-    Color card1Color, card2Color, card3Color;
-    if (isWhiteTheme) {
-      card1Color = Colors.grey[400]!;
-      card2Color = Colors.grey[600]!;
-      card3Color = Colors.grey[800]!;
-    } else {
-      card2Color = primaryColor;
-      card1Color = Color.lerp(primaryColor, Colors.white, 0.4) ?? primaryColor;
-      card3Color = Color.lerp(primaryColor, Colors.black, 0.3) ?? primaryColor;
-    }
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Hi Jazphel!',
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isWhiteTheme ? Colors.black : primaryColor)),
-                  Text('Good Afternoon', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
-                ]),
-                buildGlobalNotificationIcon(context),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TextField(
-                decoration: InputDecoration(
-                    hintText: 'Search',
-                    prefixIcon: Icon(Icons.search, color: isWhiteTheme ? Colors.grey : primaryColor),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: BorderSide.none),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 15)
-                )
-            ),
-            const SizedBox(height: 25),
-            Expanded(child: ListView(children: [
-              _buildMenuCard(context, title: 'Submit\nGrievance', icon: Icons.upload_file, color: card1Color, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const SubmitGrievancePage()))),
-              const SizedBox(height: 15),
-              _buildMenuCard(context, title: 'My\nGrievances', icon: Icons.folder_open, color: card2Color, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const MyGrievancesPage()))),
-              const SizedBox(height: 15),
-              _buildMenuCard(context, title: 'Need Help?\nFAQ\'s', icon: Icons.help_outline, color: card3Color, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const FaqPage()))),
-            ])),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuCard(BuildContext context, {required String title, required IconData icon, required Color color, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 140,
-        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
-        decoration: BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withOpacity(0.9), color]),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 5))]
-        ),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(title, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold, height: 1.2)),
-          Icon(icon, size: 60, color: Colors.white.withOpacity(0.3)),
-        ]),
-      ),
-    );
-  }
 }

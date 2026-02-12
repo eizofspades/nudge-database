@@ -61,21 +61,27 @@ class ThemeService extends ChangeNotifier {
   }
 
   Future<void> saveThemeToAccount() async {
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) throw "No user logged in";
-
+    // 1. Save to Local Storage FIRST (Instant)
     try {
-      // Save to Supabase
-      await Supabase.instance.client.from('profiles').update({
-        'theme_color': _primaryColor.value.toString(),
-      }).eq('id', user.id);
-
-      // Save to Local Storage
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('theme_color', _primaryColor.value);
     } catch (e) {
-      debugPrint("Error saving theme: $e");
-      rethrow;
+      debugPrint("Error saving local theme: $e");
+    }
+
+    // 2. Save to Supabase (Background)
+    // We do this second so UI doesn't hang if network is slow
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user != null) {
+      try {
+        await Supabase.instance.client.from('profiles').update({
+          'theme_color': _primaryColor.value.toString(),
+        }).eq('id', user.id);
+      } catch (e) {
+        debugPrint("Error syncing theme to cloud: $e");
+        // We don't rethrow here, so the app doesn't crash if offline.
+        // It's already saved locally.
+      }
     }
   }
 }
